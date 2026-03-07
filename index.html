@@ -541,14 +541,20 @@ document.getElementById('btn-config-load').addEventListener('click', async () =>
 
 document.getElementById('btn-settings').addEventListener('click', e => {
   e.stopPropagation();
-  // Show config screen over everything
-  document.getElementById('input-apikey').value   = DRIVE_API_KEY;
-  document.getElementById('input-folderid').value = ROOT_FOLDER_ID;
-  document.getElementById('config-error').textContent = '';
-  document.getElementById('btn-config-load').disabled = false;
-  document.getElementById('btn-config-load').textContent = 'Carica mappa →';
-  document.getElementById('config-screen').style.display = 'flex';
-  document.getElementById('config-screen').classList.remove('out');
+  // delete previous setting
+  if (confirm("Delete previous settings?")){
+	// local storage
+	localStorage.removeItem(LS_API_KEY)
+	localStorage.removeItem(LS_FOLDER_ID)
+	// Show config screen over everything
+	document.getElementById('input-apikey').value   = DRIVE_API_KEY;
+	document.getElementById('input-folderid').value = ROOT_FOLDER_ID;
+	document.getElementById('config-error').textContent = '';
+	document.getElementById('btn-config-load').disabled = false;
+	document.getElementById('btn-config-load').textContent = 'Carica mappa →';
+	document.getElementById('config-screen').style.display = 'flex';
+	document.getElementById('config-screen').classList.remove('out');
+  }
 });
 
 function hideConfigScreen() {
