@@ -21,6 +21,7 @@ const GRAPH_JSON_URL = 'graph.json';            // demo, nella stessa root della
 const LS_MAP   = 'mgraph_map_v1';               // mappa corrente
 const LS_THEME = 'mgraph_theme_v1';
 const UNDO_MAX = 50;
+const INFO_MAX = 20000;                         // caratteri massimi del campo informazioni
 const QR_PREFIX = 'MG1';
 const QR_CHUNK  = 480;                          // caratteri di dati per codice QR
 const QR_FRAME_MS = 450;                        // durata di ogni codice nella sequenza
@@ -355,6 +356,7 @@ function serialize() {
     groups: groups.map(g => g.color ? {id: g.id, name: g.name, color: g.color} : {id: g.id, name: g.name}),
     nodes: nodes.map(n => {
       const o = {id: n.id, label: n.label, group: n.group};
+      if (n.info) o.info = n.info;
       if (Number.isFinite(n.x) && Number.isFinite(n.y)) { o.x = Math.round(n.x); o.y = Math.round(n.y); }
       return o;
     }),
@@ -374,6 +376,7 @@ function normalize(data) {
     let g = Math.floor(Number(n.group));
     if (!Number.isFinite(g) || g < 1) g = 1;
     const o = {id, label: String(n.label ?? n.name ?? n.id).slice(0, 80) || id, group: g};
+    if (typeof n.info === 'string' && n.info.trim()) o.info = n.info.slice(0, INFO_MAX);
     if (Number.isFinite(n.x) && Number.isFinite(n.y)) { o.x = n.x; o.y = n.y; }
     outNodes.push(o);
   }
@@ -409,6 +412,7 @@ function normalize(data) {
 
 function loadData(data, opts = {}) {
   const m = normalize(data);
+  endInfoEdit();
   mapName = m.name; groups = m.groups; nodes = m.nodes; links = m.links;
   hoverNode = null;
   if (!nodeById(selectedId)) { selectedId = null; }
@@ -429,8 +433,10 @@ function saveNow() {
   clearTimeout(saveTimer);
   try { localStorage.setItem(LS_MAP, JSON.stringify(serialize())); } catch (e) {}
 }
-window.addEventListener('pagehide', saveNow);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+window.addEventListener('pagehide', () => { if (typeof commitInfo === 'function') commitInfo(); saveNow(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { if (typeof commitInfo === 'function') commitInfo(); saveNow(); }
+});
 
 async function loadDemo() {
   try {
@@ -578,6 +584,7 @@ let sheetMin = false;
 try { sheetMin = localStorage.getItem(LS_SHEET_MIN) === '1'; } catch (e) {}
 
 function setSheetMin(on, remember = true) {
+  if (on) commitInfo();
   sheetMin = on;
   if (remember) { try { localStorage.setItem(LS_SHEET_MIN, on ? '1' : '0'); } catch (e) {} }
   if (on && document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
@@ -652,6 +659,7 @@ function renderList(id, items, {emptyText, onPick, onRemove, removeLabel}) {
 const byLabel = (a, b) => a.label.localeCompare(b.label, 'it');
 
 function select(id, mode) {
+  commitInfo();
   if (document.activeElement === $('sg-name')) $('sg-name').blur();
   if (id !== selectedId) listState = {};
   selectedId = id;
@@ -663,6 +671,7 @@ function select(id, mode) {
   buildLegend();
 }
 function selectGroup(gid) {
+  commitInfo();
   if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
   if (gid !== selectedGroup) listState = {};
   selectedId = null;
@@ -673,6 +682,7 @@ function selectGroup(gid) {
   buildLegend();
 }
 function deselect() {
+  commitInfo();
   if (document.activeElement && sheet.contains(document.activeElement)) document.activeElement.blur();
   selectedId = null;
   selectedGroup = null;
@@ -693,6 +703,7 @@ function renderSheet() {
   const nb = neighborsOf(d.id).sort(byLabel);
   applySheetFrame(d.label, `${groupName(d.group)} · ${nb.length} ${nb.length === 1 ? 'vicino' : 'vicini'}`, color);
   if (sheetMin) return;
+  placeInfo(d);
 
   if (sheetMode === 'view') {
     $('sv-dot').style.background = color;
@@ -758,6 +769,133 @@ function renderGroupSheet() {
     ? 'Si può eliminare solo un gruppo senza nodi: sposta i nodi in un altro gruppo o eliminali.'
     : '';
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  CAMPO INFORMAZIONI (Markdown) — modificabile con doppio clic / doppio tocco
+// ═══════════════════════════════════════════════════════════════════════════
+const infoBlock = $('info-block');
+const infoView  = $('info-view');
+const infoEdit  = $('info-edit');
+const infoText  = $('info-text');
+let infoEditing = false, infoNodeId = null;
+
+// I link si aprono fuori dall'app; l'HTML è sempre ripulito (le mappe possono arrivare da altri)
+if (window.DOMPurify && DOMPurify.addHook) {
+  DOMPurify.addHook('afterSanitizeAttributes', node => {
+    if (node.tagName === 'A' && node.getAttribute('href')) {
+      node.setAttribute('target', '_blank');
+      node.setAttribute('rel', 'noopener noreferrer');
+    }
+  });
+}
+function renderMarkdown(md) {
+  if (!md) return '';
+  if (!window.marked || !window.DOMPurify) {            // librerie mancanti: testo semplice
+    const tmp = document.createElement('div'); tmp.textContent = md;
+    return tmp.innerHTML.replace(/\n/g, '<br>');
+  }
+  const html = marked.parse(md, {gfm: true, breaks: true});
+  return DOMPurify.sanitize(html, {USE_PROFILE: {html: true}, FORBID_TAGS: ['style', 'form', 'input', 'button']});
+}
+
+function placeInfo(d) {
+  const slot = sheet.querySelector(sheetMode === 'edit' ? '#sheet-edit .info-slot' : '#sheet-view .info-slot');
+  if (slot && infoBlock.parentNode !== slot) slot.append(infoBlock);
+  if (infoEditing && infoNodeId !== d.id) commitInfo();
+  if (!infoEditing) {
+    infoView.innerHTML = renderMarkdown(d.info || '');   // HTML ripulito da DOMPurify
+    infoView.hidden = false;
+    infoEdit.hidden = true;
+  }
+  $('info-hint').textContent = infoEditing ? '— Markdown' : '— doppio tocco per modificare';
+}
+
+function startInfoEdit() {
+  const d = nodeById(selectedId);
+  if (!d || infoEditing || sheetMin) return;
+  infoEditing = true; infoNodeId = d.id;
+  infoText.value = d.info || '';
+  infoView.hidden = true;
+  infoEdit.hidden = false;
+  sheet.classList.add('info-editing');
+  $('info-hint').textContent = '— Markdown';
+  infoText.focus();
+  try { infoText.setSelectionRange(infoText.value.length, infoText.value.length); } catch (e) {}
+}
+function endInfoEdit() {
+  if (!infoEditing) return;
+  infoEditing = false;
+  sheet.classList.remove('info-editing');
+  infoEdit.hidden = true;
+  infoView.hidden = false;
+  if (document.activeElement === infoText) infoText.blur();
+}
+// Salva la modifica in corso (chiamata anche cambiando selezione o chiudendo)
+function commitInfo() {
+  if (!infoEditing) return;
+  const d = nodeById(infoNodeId);
+  const v = infoText.value.replace(/\s+$/, '').slice(0, INFO_MAX);
+  endInfoEdit();
+  if (d && v !== (d.info || '')) {
+    pushUndo();
+    if (v) d.info = v; else delete d.info;
+    scheduleSave();
+    toast('Informazioni salvate', 'Annulla', undo);
+  }
+  if (d && d.id === selectedId) renderSheet();
+}
+function cancelInfo() { endInfoEdit(); renderSheet(); }
+
+// Doppio clic (mouse) e doppio tocco (touch, rilevato a mano perché non affidabile ovunque)
+infoView.addEventListener('dblclick', e => { e.preventDefault(); startInfoEdit(); });
+let lastTap = 0;
+infoView.addEventListener('pointerup', e => {
+  if (e.pointerType === 'mouse') return;
+  if (e.target.closest && e.target.closest('a')) return;      // un tocco su un link lo apre
+  const now = e.timeStamp;
+  if (now - lastTap < 350) { lastTap = 0; e.preventDefault(); startInfoEdit(); }
+  else lastTap = now;
+});
+infoView.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target === infoView) { e.preventDefault(); startInfoEdit(); }
+});
+infoBlock.addEventListener('click', e => e.stopPropagation());
+$('info-save').addEventListener('click', e => { e.stopPropagation(); commitInfo(); });
+$('info-cancel').addEventListener('click', e => { e.stopPropagation(); cancelInfo(); });
+infoText.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelInfo(); }
+  else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commitInfo(); }
+});
+
+// Barra di formattazione: agisce sul testo selezionato
+function mdApply(kind) {
+  const ta = infoText;
+  const a = ta.selectionStart, b = ta.selectionEnd, v = ta.value, sel = v.slice(a, b);
+  let ins, s0, s1;
+  if (kind === 'bold' || kind === 'italic') {
+    const m = kind === 'bold' ? '**' : '*';
+    const t = sel || (kind === 'bold' ? 'grassetto' : 'corsivo');
+    ins = m + t + m; s0 = a + m.length; s1 = s0 + t.length;
+  } else if (kind === 'link') {
+    const t = sel || 'testo';
+    ins = `[${t}](https://)`; s0 = a + t.length + 3; s1 = s0 + 8;
+  } else {
+    const prefix = kind === 'list' ? '- ' : '### ';
+    const lineStart = v.lastIndexOf('\n', a - 1) + 1;
+    const block = v.slice(lineStart, b) || '';
+    const out = (block || (kind === 'list' ? 'voce' : 'Titolo')).split('\n').map(l => prefix + l).join('\n');
+    ta.setRangeText(out, lineStart, b, 'end');
+    ta.focus();
+    return;
+  }
+  ta.setRangeText(ins, a, b, 'end');
+  ta.setSelectionRange(s0, s1);
+  ta.focus();
+}
+infoEdit.querySelectorAll('[data-md]').forEach(btn => {
+  btn.addEventListener('pointerdown', e => e.preventDefault());   // non togliere il fuoco al testo
+  btn.addEventListener('click', e => { e.stopPropagation(); mdApply(btn.dataset.md); });
+});
 
 // Rinomina: un solo passo di "annulla" per ogni sessione di scrittura
 let renameSnap = null, renameOrig = null;
@@ -916,6 +1054,7 @@ svg.on('click', event => {
 });
 
 function setEditMode(on) {
+  commitInfo();
   editMode = on;
   document.body.classList.toggle('editing', on);
   $('btn-edit').setAttribute('aria-pressed', String(on));

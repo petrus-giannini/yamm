@@ -455,3 +455,51 @@ body.editing #stats { top: calc(var(--hh) + var(--sat) + 46px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+/* ══════════════ CAMPO INFORMAZIONI (Markdown) ══════════════ */
+#info-block { margin-top: 4px; }
+#sheet > #info-block { display: none; }          /* prima di essere spostato in una vista */
+#info-view {
+  margin-top: 6px; max-height: 160px; overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface2); cursor: text; touch-action: manipulation;
+  font-size: 0.86rem; line-height: 1.5; color: var(--text-strong); overflow-wrap: anywhere;
+  -webkit-user-select: text; user-select: text;
+}
+#info-view:empty::before { content: 'Nessuna informazione: doppio tocco per aggiungerla'; color: var(--text-dim); font-style: italic; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p, .md ul, .md ol, .md blockquote, .md pre, .md table { margin: 0 0 0.6em; }
+.md ul, .md ol { padding-left: 1.3em; }
+.md h1, .md h2, .md h3, .md h4 { margin: 0.4em 0 0.3em; line-height: 1.25; color: var(--text-strong); }
+.md h1 { font-size: 1.1rem; } .md h2 { font-size: 1rem; } .md h3, .md h4 { font-size: 0.92rem; }
+.md a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.md strong { font-weight: 700; }
+.md code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--surface); padding: 1px 4px; border-radius: 4px; }
+.md pre { overflow-x: auto; background: var(--surface); padding: 8px; border-radius: 6px; }
+.md pre code { background: none; padding: 0; }
+.md blockquote { border-left: 3px solid var(--border2); padding-left: 10px; color: var(--text); }
+.md table { border-collapse: collapse; display: block; overflow-x: auto; }
+.md th, .md td { border: 1px solid var(--border2); padding: 3px 6px; text-align: left; }
+.md img { max-width: 100%; height: auto; }
+.md hr { border: none; border-top: 1px solid var(--border2); margin: 0.6em 0; }
+
+.md-tools { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+.md-tools button {
+  min-width: 38px; height: 36px; padding: 0 8px; border-radius: 8px; cursor: pointer;
+  background: var(--surface2); border: 1.5px solid var(--border2); color: var(--text-strong); font-size: 0.9rem;
+}
+.md-help { margin-left: auto; font-size: 0.7rem; color: var(--text-dim); }
+#info-text {
+  display: block; width: 100%; min-height: 140px; height: 28vh; resize: vertical;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; line-height: 1.45;
+  color: var(--text-strong); background: var(--surface2);
+  border: 1.5px solid var(--border2); border-radius: 8px; padding: 8px 10px;
+}
+/* Durante la modifica delle informazioni il pannello mostra solo il campo */
+#sheet.info-editing .sheet-body > :not(.info-slot) { display: none; }
+@media (max-width: 600px) {
+  #info-view { max-height: 22vh; }
+  #sheet.info-editing, body.editing #sheet.info-editing { max-height: 62vh; }
+  #info-text { height: 24vh; }
+}

@@ -7,7 +7,7 @@
 <html lang="it" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>yamm — Yet Another Mind Map</title>
   <meta name="theme-color" content="#0c0e12" />
   <meta name="description" content="Mappe mentali a grafo: modifica, salva, scambia tra telefoni via QR." />
@@ -58,6 +58,7 @@
     </div>
     <div class="sheet-body">
       <div class="row"><span class="label">Gruppo</span><button class="value linklike" id="sv-group" title="Seleziona i nodi del gruppo"></button></div>
+      <div class="info-slot"></div>
       <div class="sub-title">Vicini diretti <span class="hint" id="sv-degree"></span></div>
       <div class="list" id="svn">
         <input class="list-search" type="search" placeholder="Cerca tra i vicini" aria-label="Cerca tra i vicini" autocomplete="off" />
@@ -78,6 +79,7 @@
       <input id="se-name" type="text" maxlength="80" autocomplete="off" aria-label="Nome del nodo" />
     </div>
     <div class="sheet-body">
+      <div class="info-slot"></div>
       <div class="sub-title">Gruppo</div>
       <div class="chips" id="se-groups"></div>
       <form id="se-newgroup" class="inline-form" hidden>
@@ -117,6 +119,28 @@
       <div class="sheet-actions">
         <button class="btn" id="sg-addnode">+ Nodo nel gruppo</button>
         <button class="btn danger" id="sg-delete">Elimina gruppo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Campo informazioni (Markdown): spostato via script nella vista attiva -->
+  <div id="info-block">
+    <div class="sub-title">Informazioni <span class="hint" id="info-hint">— doppio tocco per modificare</span></div>
+    <div id="info-view" class="md" tabindex="0" aria-describedby="info-hint"></div>
+    <div id="info-edit" hidden>
+      <div class="md-tools" role="toolbar" aria-label="Formattazione">
+        <button type="button" data-md="bold" title="Grassetto" aria-label="Grassetto"><b>B</b></button>
+        <button type="button" data-md="italic" title="Corsivo" aria-label="Corsivo"><i>I</i></button>
+        <button type="button" data-md="link" title="Link" aria-label="Inserisci link">🔗</button>
+        <button type="button" data-md="list" title="Elenco puntato" aria-label="Elenco puntato">•</button>
+        <button type="button" data-md="heading" title="Titoletto" aria-label="Titoletto">H</button>
+        <span class="md-help">Markdown</span>
+      </div>
+      <textarea id="info-text" maxlength="20000" spellcheck="true"
+        placeholder="Testo in Markdown: **grassetto**, *corsivo*, [testo](https://…), - elenco. Invio per andare a capo."></textarea>
+      <div class="sheet-actions">
+        <button class="btn" id="info-cancel" type="button">Annulla</button>
+        <button class="btn primary" id="info-save" type="button">Salva</button>
       </div>
     </div>
   </div>
@@ -210,6 +234,8 @@
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jsQR.js"></script>
+<script src="vendor/marked.umd.js"></script>
+<script src="vendor/purify.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
  */
 'use strict';
 
-const VERSION     = 'mg-v4';
+const VERSION     = 'mg-v5';
 const SHELL_CACHE = `${VERSION}-shell`;
 const FONT_CACHE  = 'mg-fonts';
 const SHARE_CACHE = 'mg-share';
@@ -21,6 +21,8 @@ const SHELL = [
   'vendor/d3.min.js',
   'vendor/qrcode.js',
   'vendor/jsQR.js',
+  'vendor/marked.umd.js',
+  'vendor/purify.min.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
