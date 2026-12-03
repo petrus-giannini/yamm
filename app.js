@@ -302,11 +302,15 @@ function refreshHighlight() {
   nodeSel
     .classed('selected', d => d.id === selectedId)
     .classed('link-source', d => editMode && sheetMode === 'edit' && d.id === selectedId);
-  nodeSel.select('.dot').attr('fill-opacity', d => !ids ? 0.9 : ids.has(d.id) ? 1 : 0.12);
-  nodeSel.select('text').attr('fill-opacity', d => !ids ? 1 : ids.has(d.id) ? 1 : 0.1);
+  // In modalità modifica gli altri nodi restano leggibili, anche se attenuati
+  const dimDot  = editMode ? 0.35 : 0.12;
+  const dimText = editMode ? 0.6  : 0.1;
+  const dimLink = editMode ? 0.15 : 0.05;
+  nodeSel.select('.dot').attr('fill-opacity', d => !ids ? 0.9 : ids.has(d.id) ? 1 : dimDot);
+  nodeSel.select('text').attr('fill-opacity', d => !ids ? 1 : ids.has(d.id) ? 1 : dimText);
   linkSel
     .classed('highlighted', l => !!touches(l))
-    .attr('stroke-opacity', l => !ids ? 1 : touches(l) ? 1 : 0.05);
+    .attr('stroke-opacity', l => !ids ? 1 : touches(l) ? 1 : dimLink);
 }
 
 function groupCount(gid) { return nodes.reduce((s, n) => s + (n.group === gid ? 1 : 0), 0); }
@@ -879,11 +883,27 @@ function mdApply(kind) {
   } else if (kind === 'link') {
     const t = sel || 'testo';
     ins = `[${t}](https://)`; s0 = a + t.length + 3; s1 = s0 + 8;
+  } else if (kind === 'heading') {
+    // Titolo sulla riga corrente: # -> ## -> ### -> nessuno
+    const lineStart = v.lastIndexOf('\n', a - 1) + 1;
+    let lineEnd = v.indexOf('\n', lineStart); if (lineEnd < 0) lineEnd = v.length;
+    const line = v.slice(lineStart, lineEnd);
+    const m = /^(#{1,6})\s+/.exec(line);
+    const text = m ? line.slice(m[0].length) : line;
+    const level = m ? m[1].length : 0;
+    const next = level === 0 ? '# ' : level === 1 ? '## ' : level === 2 ? '### ' : '';
+    const body = text || (next ? 'Titolo' : '');
+    ta.setRangeText(next + body, lineStart, lineEnd, 'end');
+    if (!text && next) ta.setSelectionRange(lineStart + next.length, lineStart + next.length + body.length);
+    ta.focus();
+    const lbl = next ? `Titolo di livello ${next.trim().length}` : 'Nessun titolo';
+    $('info-hint').textContent = `— ${lbl}`;
+    return;
   } else {
-    const prefix = kind === 'list' ? '- ' : '### ';
+    const prefix = '- ';
     const lineStart = v.lastIndexOf('\n', a - 1) + 1;
     const block = v.slice(lineStart, b) || '';
-    const out = (block || (kind === 'list' ? 'voce' : 'Titolo')).split('\n').map(l => prefix + l).join('\n');
+    const out = (block || 'voce').split('\n').map(l => prefix + l).join('\n');
     ta.setRangeText(out, lineStart, b, 'end');
     ta.focus();
     return;

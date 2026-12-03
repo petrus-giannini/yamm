@@ -471,8 +471,11 @@ body.editing #stats { top: calc(var(--hh) + var(--sat) + 46px); }
 .md > :last-child { margin-bottom: 0; }
 .md p, .md ul, .md ol, .md blockquote, .md pre, .md table { margin: 0 0 0.6em; }
 .md ul, .md ol { padding-left: 1.3em; }
-.md h1, .md h2, .md h3, .md h4 { margin: 0.4em 0 0.3em; line-height: 1.25; color: var(--text-strong); }
-.md h1 { font-size: 1.1rem; } .md h2 { font-size: 1rem; } .md h3, .md h4 { font-size: 0.92rem; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 0.7em 0 0.35em; line-height: 1.25; font-weight: 700; color: var(--text-strong); }
+.md h1 { font-size: 1.3rem; padding-bottom: 0.2em; border-bottom: 2px solid var(--accent); }
+.md h2 { font-size: 1.12rem; color: var(--accent); }
+.md h3 { font-size: 0.98rem; }
+.md h4, .md h5, .md h6 { font-size: 0.9rem; color: var(--text); }
 .md a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .md strong { font-weight: 700; }
 .md code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; background: var(--surface); padding: 1px 4px; border-radius: 4px; }

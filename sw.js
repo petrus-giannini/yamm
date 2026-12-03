@@ -6,7 +6,7 @@
  */
 'use strict';
 
-const VERSION     = 'mg-v5';
+const VERSION     = 'mg-v6';
 const SHELL_CACHE = `${VERSION}-shell`;
 const FONT_CACHE  = 'mg-fonts';
 const SHARE_CACHE = 'mg-share';
